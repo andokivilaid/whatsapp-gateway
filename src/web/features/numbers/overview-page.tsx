@@ -1,5 +1,5 @@
-import { KeyRound, LogOut, MessagesSquare, QrCode, TriangleAlert } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { KeyRound, LogOut, MessagesSquare, QrCode, Trash2, TriangleAlert } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { CopyButton } from '@/components/copy-button';
@@ -10,17 +10,20 @@ import { Card, CardContent } from '@/components/ui/card';
 import { ApiError } from '@/lib/api';
 import { formatDateTime, formatPhone, formatRelativeTime } from '@/lib/format';
 import { statusMeta } from '@/lib/status';
-import { useAccountStatus, useLogoutSession } from './api';
+import { useAccountStatus, useDeleteAccount, useLogoutSession } from './api';
 import { useNumberContext } from './number-context';
 
 export function OverviewPage() {
+  const navigate = useNavigate();
   const { account } = useNumberContext();
   const { data: status } = useAccountStatus(account.id);
   const logout = useLogoutSession(account.id);
+  const remove = useDeleteAccount(account.id);
 
   const live = status?.status ?? account.status;
   const meta = statusMeta(live);
   const connected = live === 'connected';
+  const disconnected = live === 'disconnected';
   const phone = status?.phone_number ?? account.phoneNumber;
   const jid = status?.whatsapp_jid ?? account.whatsappJid;
   const lastError = status?.last_error ?? account.lastError;
@@ -29,6 +32,16 @@ export function OverviewPage() {
     logout.mutate(undefined, {
       onSuccess: () => toast.success('Session ended', { description: 'The linked device was logged out.' }),
       onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not end the session.'),
+    });
+  }
+
+  function handleRemove() {
+    remove.mutate(undefined, {
+      onSuccess: () => {
+        toast.success('Connection removed');
+        navigate('/app/numbers', { replace: true });
+      },
+      onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not remove the connection.'),
     });
   }
 
@@ -45,27 +58,44 @@ export function OverviewPage() {
                   <p className="text-sm text-muted-foreground">{meta.description}</p>
                 </div>
               </div>
-              {connected ? (
-                <ConfirmDialog
-                  trigger={
-                    <Button variant="outline" size="sm">
-                      <LogOut /> End session
-                    </Button>
-                  }
-                  title="End this WhatsApp session?"
-                  description="This logs out the linked device. Reconnecting requires scanning a new QR code or requesting a new pairing code."
-                  confirmLabel="End session"
-                  destructive
-                  loading={logout.isPending}
-                  onConfirm={handleLogout}
-                />
-              ) : (
-                <Button size="sm" asChild>
-                  <Link to="../pairing" relative="path">
-                    <QrCode /> Pair number
-                  </Link>
-                </Button>
-              )}
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                {connected ? (
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="outline" size="sm">
+                        <LogOut /> End session
+                      </Button>
+                    }
+                    title="End this WhatsApp session?"
+                    description="This logs out the linked device. Reconnecting requires scanning a new QR code or requesting a new pairing code."
+                    confirmLabel="End session"
+                    destructive
+                    loading={logout.isPending}
+                    onConfirm={handleLogout}
+                  />
+                ) : (
+                  <Button size="sm" asChild>
+                    <Link to="../pairing" relative="path">
+                      <QrCode /> Pair number
+                    </Link>
+                  </Button>
+                )}
+                {disconnected ? (
+                  <ConfirmDialog
+                    trigger={
+                      <Button variant="outline" size="sm">
+                        <Trash2 /> Remove
+                      </Button>
+                    }
+                    title="Remove this connection permanently?"
+                    description="Deletes the connection and its local chats, messages, and credentials from the gateway. Connection-scoped API keys for this number are revoked. This cannot be undone."
+                    confirmLabel="Remove connection"
+                    destructive
+                    loading={remove.isPending}
+                    onConfirm={handleRemove}
+                  />
+                ) : null}
+              </div>
             </div>
 
             {lastError && (

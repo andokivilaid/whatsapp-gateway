@@ -27,7 +27,7 @@ Authenticate with \`X-API-Key: $WHATSAPP_GATEWAY_API_KEY\`.
 4. When a response is pending, poll \`GET /v1/commands/{commandId}?wait_seconds=30\` until completed or failed.
 5. Consume normalized events through \`GET /v1/events\` or signed webhooks.
 
-Use an \`Idempotency-Key\` header for retryable command requests. Ask before sending messages, creating groups, changing participants, or disconnecting unless the user explicitly requested the action. Never expose API keys, pairing QR codes, pairing codes, or webhook secrets.
+Use an \`Idempotency-Key\` header for retryable command requests. Ask before sending messages, creating groups, changing participants, disconnecting, or permanently deleting a connection unless the user explicitly requested the action. Never expose API keys, pairing QR codes, pairing codes, or webhook secrets.
 
 ## Talking to people
 
@@ -154,7 +154,8 @@ Base URL: \`${config.PUBLIC_BASE_URL}\`
 - \`GET /v1/accounts/{accountId}/status\`
 - \`POST /v1/accounts/{accountId}/pair/qr\`
 - \`POST /v1/accounts/{accountId}/pair/code\`
-- \`DELETE /v1/accounts/{accountId}/session\`
+- \`DELETE /v1/accounts/{accountId}/session\` — log out the linked device
+- \`DELETE /v1/accounts/{accountId}\` — permanently remove the connection (409 unless already disconnected)
 
 ## Native Android runtimes
 

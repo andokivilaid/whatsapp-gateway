@@ -48,6 +48,61 @@ app.get('/v1/accounts/:accountId', requireAuth({ resource: 'accounts', action: '
   return context.json(await accountFor(context.get('actor'), context.req.param('accountId')));
 });
 
+app.delete('/v1/accounts/:accountId', requireAuth({ resource: 'accounts', action: 'write' }), async (context) => {
+  const actor = context.get('actor');
+  if (actor.accountIds) throw new HTTPException(403, { message: 'A connection-scoped key cannot delete a connection' });
+  const account = await accountFor(actor, context.req.param('accountId'));
+  if (account.status !== 'disconnected') {
+    throw new HTTPException(409, {
+      message: 'End the WhatsApp session before deleting this connection (DELETE /v1/accounts/{accountId}/session)',
+    });
+  }
+
+  const webhooks = await prisma.webhookEndpoint.findMany({
+    where: { tenantId: actor.tenantId, accountIds: { has: account.id } },
+    select: { id: true, accountIds: true },
+  });
+  for (const webhook of webhooks) {
+    await prisma.webhookEndpoint.update({
+      where: { id: webhook.id },
+      data: { accountIds: webhook.accountIds.filter((entry) => entry !== account.id) },
+    });
+  }
+
+  const tenant = await prisma.tenant.findUniqueOrThrow({
+    where: { id: actor.tenantId },
+    select: { ownerUserId: true },
+  });
+  const keys = await prisma.apikey.findMany({
+    where: { referenceId: tenant.ownerUserId },
+    select: { id: true, metadata: true },
+  });
+  const orphanedKeyIds: string[] = [];
+  for (const key of keys) {
+    if (!key.metadata) continue;
+    let metadata: { account_ids?: string[] | null };
+    try {
+      metadata = JSON.parse(key.metadata) as { account_ids?: string[] | null };
+    } catch {
+      continue;
+    }
+    const accountIds = Array.isArray(metadata.account_ids) ? metadata.account_ids : null;
+    if (accountIds?.length === 1 && accountIds[0] === account.id) orphanedKeyIds.push(key.id);
+  }
+  if (orphanedKeyIds.length) {
+    await prisma.apikey.deleteMany({ where: { id: { in: orphanedKeyIds }, referenceId: tenant.ownerUserId } });
+  }
+
+  await prisma.whatsAppAccount.delete({ where: { id: account.id } });
+  await prisma.auditLog.create({
+    data: {
+      id: id('aud'), tenantId: actor.tenantId, actorType: actor.type, actorId: actor.id,
+      action: 'account.delete', resourceType: 'whatsapp_account', resourceId: account.id,
+    },
+  });
+  return context.body(null, 204);
+});
+
 app.get('/v1/accounts/:accountId/status', requireAuth({ resource: 'accounts', action: 'read' }), async (context) => {
   const actor = context.get('actor');
   const account = await accountFor(actor, context.req.param('accountId'));

@@ -251,7 +251,20 @@ export const openApiDocument = {
     },
     '/v1/accounts/{accountId}': {
       get: { tags: ['Accounts'], summary: 'Get an account', parameters: [accountParameter], responses: { '200': { description: 'Account' }, '404': { description: 'Not found' } } },
+      delete: {
+        tags: ['Accounts'],
+        summary: 'Permanently delete a disconnected connection',
+        description: 'Removes the account row and cascaded local data. Requires status disconnected; end the session first with DELETE /v1/accounts/{accountId}/session. Scrubs this id from webhook account_ids and deletes connection-scoped API keys for this account. Android instances are unlinked, not deleted.',
+        parameters: [accountParameter],
+        responses: {
+          '204': { description: 'Connection deleted' },
+          '403': { description: 'Connection-scoped key cannot delete' },
+          '404': { description: 'Not found' },
+          '409': { description: 'Connection is not disconnected' },
+        },
+      },
     },
+
     '/v1/accounts/{accountId}/status': {
       get: { tags: ['Accounts'], summary: 'Get connection and pairing status', description: 'General status is safe for API keys; pairing credentials are returned only to the signed-in owner or by an explicit pairing operation.', parameters: [accountParameter], responses: { '200': { description: 'Current status' } } },
     },

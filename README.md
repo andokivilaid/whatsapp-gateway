@@ -393,7 +393,7 @@ contact, group, or chat; ambiguous names ask you to re-run with `--pick N`.
 ```bash
 wag doctor                                   # health, readiness, auth
 wag auth status | qr --output pairing.png | code --phone +491234567890 | logout
-wag accounts list | add --name "Support line" | status
+wag accounts list | add --name "Support line" | status | remove
 
 wag send text --to "Ada Lovelace" --message 'Hello'
 wag send text --to +491234567890 --message 'Replying' --reply <message-id>

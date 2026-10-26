@@ -25,7 +25,7 @@ Authenticate with `X-API-Key: $WHATSAPP_GATEWAY_API_KEY`.
 5. If the response is pending, poll `GET /v1/commands/{commandId}?wait_seconds=30` until completed or failed.
 6. Consume normalized state through `GET /v1/events` or signed webhooks.
 
-Owner-only API key routes are `GET|POST /v1/api-keys` and `DELETE /v1/api-keys/{keyId}`. Account and pairing routes are `GET|POST /v1/accounts`, `GET /v1/accounts/{accountId}`, `GET /v1/accounts/{accountId}/status`, `POST /v1/accounts/{accountId}/pair/qr`, `POST /v1/accounts/{accountId}/pair/code`, and `DELETE /v1/accounts/{accountId}/session`.
+Owner-only API key routes are `GET|POST /v1/api-keys` and `DELETE /v1/api-keys/{keyId}`. Account and pairing routes are `GET|POST /v1/accounts`, `GET /v1/accounts/{accountId}`, `DELETE /v1/accounts/{accountId}` (permanent remove; requires disconnected status), `GET /v1/accounts/{accountId}/status`, `POST /v1/accounts/{accountId}/pair/qr`, `POST /v1/accounts/{accountId}/pair/code`, and `DELETE /v1/accounts/{accountId}/session` (logout only).
 
 Native Android fleet routes are `GET|POST /v1/android/instances`, `GET|DELETE /v1/android/instances/{instanceId}`, `GET /v1/android/instances/{instanceId}/status`, `POST /v1/android/instances/{instanceId}/actions`, `POST /v1/android/instances/{instanceId}/start`, `POST /v1/android/instances/{instanceId}/upgrade`, and `POST /v1/android/instances/{instanceId}/stop`. Actions cover native WhatsApp send/open, notification retrieval, apps and URLs, clipboard/share, Appium UI selectors, proxy verification, screenshots, and bounded input. Provision from the clean pre-enrollment Platinum snapshot only. Never clone an enrolled Android instance.
 
@@ -44,4 +44,4 @@ do not reduce a failed delivery to only `retrying` or `failed`.
 
 Discovery routes are `GET /v1/mcp/manifest`, `POST /mcp`, `GET /v1/skill.md`, `GET /v1/capabilities.md`, `GET /openapi.json`, and `GET /docs`.
 
-Ask before sending messages, creating groups, changing participants, or disconnecting unless explicitly requested. Never expose API keys, pairing QR codes, pairing codes, or webhook secrets.
+Ask before sending messages, creating groups, changing participants, disconnecting, or permanently deleting a connection unless explicitly requested. Never expose API keys, pairing QR codes, pairing codes, or webhook secrets.

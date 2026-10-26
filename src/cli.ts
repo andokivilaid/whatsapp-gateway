@@ -255,7 +255,7 @@ Global
 
 auth        status | qr [--output FILE] | code --phone E164 | logout
             (qr prints a scannable code directly in the terminal)
-accounts    list | add --name NAME [--phone E164] | status
+accounts    list | add --name NAME [--phone E164] | status | remove
 send        text --to R --message TEXT [--reply MSG_ID] [--mention PHONE]...
             file --to R --file PATH [--caption TEXT] [--kind KIND] [--voice]
             reaction --message MSG_ID --emoji 👍
@@ -365,6 +365,12 @@ async function main(): Promise<void> {
     }
     if (action === 'status') {
       record(await request(`/v1/accounts/${await account()}/status`) as Row);
+      return;
+    }
+    if (action === 'remove' || action === 'delete') {
+      const accountId = await account();
+      await request(`/v1/accounts/${accountId}`, { method: 'DELETE' });
+      record({ deleted: true, account_id: accountId });
       return;
     }
   }

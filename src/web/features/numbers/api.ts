@@ -73,3 +73,14 @@ export function useLogoutSession(accountId: string) {
     },
   });
 }
+
+export function useDeleteAccount(accountId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>(`/v1/accounts/${accountId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: accountKeys.all });
+      queryClient.removeQueries({ queryKey: accountKeys.status(accountId) });
+    },
+  });
+}

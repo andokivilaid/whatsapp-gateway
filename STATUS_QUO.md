@@ -342,10 +342,11 @@ Webhook URL security rejects credentials, unsafe protocols, loopback, private, l
 - `GET /v1/accounts`
 - `POST /v1/accounts`
 - `GET /v1/accounts/{accountId}`
+- `DELETE /v1/accounts/{accountId}` — permanent remove; requires disconnected status
 - `GET /v1/accounts/{accountId}/status`
 - `POST /v1/accounts/{accountId}/pair/qr`
 - `POST /v1/accounts/{accountId}/pair/code`
-- `DELETE /v1/accounts/{accountId}/session`
+- `DELETE /v1/accounts/{accountId}/session` — logout only
 
 ### Reads and events
 
