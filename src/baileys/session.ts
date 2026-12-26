@@ -30,6 +30,7 @@ import { resolveWaVersion } from './wa-version.js';
 import { resolveMessageStatus } from './message-status.js';
 import { JidIdentity, isLidJid, isPhoneJid, pairOf, pairsFromKey, phoneJidFrom, type LidPair } from './jid-identity.js';
 import { baileysActions, isBaileysAction } from './actions.js';
+import { acknowledgeStatusStanzas } from './status-ack.js';
 import { resetReconnectBackoff, scheduleReconnect } from '../worker/reconnect.js';
 
 const COMMAND_TIMEOUT_MS = 110_000;
@@ -266,6 +267,7 @@ export class BaileysSession {
         return storedWAMessage(stored.payload).message ?? undefined;
       },
     });
+    acknowledgeStatusStanzas(this.socket, (error) => this.log.warn({ error }, 'Failed to acknowledge status update'));
 
     await prisma.whatsAppAccount.update({
       where: { id: this.accountId },
