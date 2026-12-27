@@ -24,13 +24,13 @@ import { createPostgresAuthState } from './auth-state.js';
 import { createProxyAgent, installGlobalProxyDispatcher, redactProxy } from './proxy.js';
 import { describeMessage, unwrapContent } from './message-facts.js';
 import { decryptPollVoteAny, jidCandidates, pollCreation, selectedPollOptions } from './poll-votes.js';
-import { findStoredMessage, storedWAMessage } from './stored-message.js';
+import { findStoredMessage, messageContentForKey } from './stored-message.js';
 import { needsTranscode, toVoiceNote } from '../api/transcode.js';
 import { resolveWaVersion } from './wa-version.js';
 import { resolveMessageStatus } from './message-status.js';
 import { JidIdentity, isLidJid, isPhoneJid, pairOf, pairsFromKey, phoneJidFrom, type LidPair } from './jid-identity.js';
 import { baileysActions, isBaileysAction } from './actions.js';
-import { acknowledgeStatusStanzas } from './status-ack.js';
+import { isIncomingStatus, STATUS_JID } from './status-updates.js';
 import { resetReconnectBackoff, scheduleReconnect } from '../worker/reconnect.js';
 
 const COMMAND_TIMEOUT_MS = 110_000;
@@ -257,17 +257,8 @@ export class BaileysSession {
       // Serve retry receipts from the persisted message store: when a recipient
       // cannot decrypt one of our sends, Baileys re-encrypts from here — without
       // it the recipient is stuck on "waiting for this message".
-      getMessage: async (key) => {
-        if (!key.id) return undefined;
-        const stored = await prisma.whatsAppMessage.findUnique({
-          where: { accountId_whatsappMessageId: { accountId: this.accountId, whatsappMessageId: key.id } },
-          select: { payload: true },
-        });
-        if (!stored) return undefined;
-        return storedWAMessage(stored.payload).message ?? undefined;
-      },
+      getMessage: (key) => messageContentForKey(prisma, this.accountId, key),
     });
-    acknowledgeStatusStanzas(this.socket, (error) => this.log.warn({ error }, 'Failed to acknowledge status update'));
 
     await prisma.whatsAppAccount.update({
       where: { id: this.accountId },
@@ -400,7 +391,9 @@ export class BaileysSession {
       });
     });
     this.on(socket, 'chats.upsert', (chats) => this.upsertChats(chats));
-    this.on(socket, 'chats.update', async (chats) => {
+    this.on(socket, 'chats.update', async (updates) => {
+      const chats = updates.filter((chat) => chat.id !== STATUS_JID);
+      if (chats.length === 0) return;
       for (const chat of chats) {
         if (!chat.id) continue;
         await this.identity.learnAll(chatPairs(chat), 'chat');
@@ -463,9 +456,14 @@ export class BaileysSession {
       }
     });
     this.on(socket, 'messages.upsert', async ({ messages, type }) => {
-      for (const message of messages) await this.persistMessage(message, type === 'notify');
+      for (const message of messages) {
+        if (isIncomingStatus(message)) continue;
+        await this.persistMessage(message, type === 'notify');
+      }
     });
-    this.on(socket, 'messages.update', async (updates) => {
+    this.on(socket, 'messages.update', async (raw) => {
+      const updates = raw.filter((update) => !isIncomingStatus(update));
+      if (updates.length === 0) return;
       for (const update of updates) {
         if (!update.key.id) continue;
         const incoming = update.update.status;

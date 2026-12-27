@@ -1,4 +1,4 @@
-import { BufferJSON, proto, type WAMessage } from 'baileys';
+import { BufferJSON, proto, type WAMessage, type WAMessageContent, type WAMessageKey } from 'baileys';
 import type { PrismaClient } from '@prisma/client';
 
 /**
@@ -25,6 +25,28 @@ export function storedWAMessage(payload: unknown): WAMessage {
   // would drop. Keep it exactly as stored.
   message.key = { ...(revived.key as WAMessage['key'] | undefined) };
   return message;
+}
+
+/**
+ * The content Baileys asks for through `getMessage`, to answer a retry receipt
+ * or to decrypt a vote or reaction to an older message.
+ *
+ * The direction must match the key: a contact's retry receipt names a message
+ * id, and answering it with a message we RECEIVED would re-send someone else's
+ * words as our own (GHSA-mchp-4q3r-rw7m).
+ */
+export async function messageContentForKey(
+  db: Pick<PrismaClient, 'whatsAppMessage'>,
+  accountId: string,
+  key: WAMessageKey,
+): Promise<WAMessageContent | undefined> {
+  if (!key.id) return undefined;
+  const stored = await db.whatsAppMessage.findFirst({
+    where: { accountId, whatsappMessageId: key.id, direction: key.fromMe ? 'outbound' : 'inbound' },
+    select: { payload: true },
+  });
+  if (!stored) return undefined;
+  return storedWAMessage(stored.payload).message ?? undefined;
 }
 
 /**

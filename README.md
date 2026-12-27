@@ -18,7 +18,7 @@ Connect an existing WhatsApp account through Linked Devices, create an API key s
 - Horizontally scalable workers with one renewable lease per connection.
 - Durable WhatsApp commands with idempotency keys and result polling.
 - Persisted chats, contacts, groups, messages, unread chat state, and normalized events.
-- 119 managed high-level Baileys actions.
+- 137 managed high-level Baileys actions.
 - Account-wide and single-connection API keys.
 - Email allowlist enabled by default for private deployments.
 - Signed at-least-once webhooks with retry, dead letter, replay, and SSRF protection.
