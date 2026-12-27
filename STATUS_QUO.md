@@ -36,7 +36,7 @@ The gateway supports:
 - Account-wide keys for trusted administrative tooling.
 - Persisted reads for chats, contacts, groups, messages, unread state, commands, and events.
 - Durable idempotent mutations.
-- 119 managed high-level Baileys socket actions.
+- 137 managed high-level Baileys socket actions.
 - Signed, retrying, replayable webhooks.
 - A browserless always-on worker model.
 - VPS deployment with Docker Compose, PostgreSQL, Caddy, and automatic HTTPS.
@@ -80,7 +80,7 @@ There is no Drizzle, SQLite, direct `pg` persistence, multi-file Baileys auth st
 - Prisma `6.19.3` and PostgreSQL 17.
 - Better Auth `1.6.23` with Prisma adapter.
 - Better Auth API-key plugin `1.6.23`.
-- Baileys `7.0.0-rc13`.
+- Baileys `7.3.1`.
 - Scalar Hono API Reference `0.11.11`.
 - Zod, Undici, Pino, Vitest, ESLint, TypeScript, and tsup.
 
@@ -599,7 +599,7 @@ The `v0.1.0` GitHub release carries an npm-compatible prebuilt `wag` package and
 - `src/auth/middleware.ts`: session/key actor and connection scope.
 - `src/baileys/auth-state.ts`: encrypted Prisma-backed auth.
 - `src/baileys/session.ts`: socket lifecycle, synchronization, command execution.
-- `src/baileys/actions.ts`: 119 managed actions.
+- `src/baileys/actions.ts`: 137 managed actions.
 - `src/worker/`: session leases and supervision.
 - `src/services/commands.ts`: idempotency and command envelopes.
 - `src/services/events.ts`: ordered events and webhook fan-out.

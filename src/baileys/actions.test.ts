@@ -42,6 +42,25 @@ const intentionallyInternalSocketMethods = [
   'waitForConnectionUpdate',
   'sendWAMBuffer',
   'executeUSyncQuery',
+  // Connection lifecycle belongs to the worker's lease and reconnect logic.
+  'connect',
+  'disconnect',
+  'destroy',
+  'getStatus',
+  'registerConnectionEndHandler',
+  'setCallStanzaHandler',
+  // Media is served by the dedicated media endpoint.
+  'downloadMediaMessage',
+  'downloadContentFromMessage',
+  'getMediaUrl',
+  // Signal sender-key state and local cache writes.
+  'forgetGroupSenderKey',
+  'resetGroupSenderKeyMemory',
+  'learnUsernames',
+  'applySyncedOwnUsername',
+  // Take whole decrypted messages, which JSON command arguments cannot carry.
+  'sendGroupHistory',
+  'importGroupHistoryBundle',
 ];
 
 function installedSocketMethods(): string[] {
